@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <BuildInParallel>true</BuildInParallel>
+    <!-- reproducible restores: commit every packages.lock.json; CI restores with locked mode -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- every RID the app ships for, in EVERY project's lock file -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+</Project>

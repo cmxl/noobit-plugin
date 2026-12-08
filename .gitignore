@@ -14,3 +14,7 @@ node_modules/
 
 # Eval run output
 evals/results/
+
+# Build output of templates verified locally
+bin/
+obj/

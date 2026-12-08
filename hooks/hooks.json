@@ -60,7 +60,9 @@
           { "type": "command", "if": "Write(*.razor)", "timeout": 20, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
           { "type": "command", "if": "Edit(*.razor)", "timeout": 20, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
           { "type": "command", "if": "Write(*.cshtml)", "timeout": 20, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
-          { "type": "command", "if": "Edit(*.cshtml)", "timeout": 20, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] }
+          { "type": "command", "if": "Edit(*.cshtml)", "timeout": 20, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
+          { "type": "command", "if": "Write(*.xaml)", "timeout": 20, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
+          { "type": "command", "if": "Edit(*.xaml)", "timeout": 20, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] }
         ]
       }
     ],

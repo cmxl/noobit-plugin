@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MyApp.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls">
+    <StackPanel Padding="24" Spacing="4">
+        <controls:SettingsCard Header="App theme" Description="Light, dark, or follow Windows">
+            <ComboBox x:Name="ThemeBox"
+                      ItemsSource="{x:Bind ViewModel.ThemeNames}"
+                      SelectedIndex="{x:Bind ViewModel.SelectedThemeIndex, Mode=TwoWay}"
+                      AutomationProperties.Name="App theme"
+                      AutomationProperties.AutomationId="ThemeBox" />
+        </controls:SettingsCard>
+    </StackPanel>
+</Page>
