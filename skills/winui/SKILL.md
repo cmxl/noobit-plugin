@@ -75,6 +75,22 @@ the backend the app talks to (`noobit:aspnet-backend`).
       ends).
    3. `SynchronizationContext.SetSynchronizationContext(new ExceptionRoutingSynchronizationContext(
       DispatcherQueue.GetForCurrentThread()))` routes UI-thread continuation exceptions to (1).
+      It is our own class, not a framework type, so include it whenever you give a user code (they
+      don't have the plugin's template). Full version with the `Send` guard and measured behaviour:
+      [references/app-architecture.md](references/app-architecture.md).
+
+      ```csharp
+      internal sealed class ExceptionRoutingSynchronizationContext(DispatcherQueue queue) : SynchronizationContext
+      {
+          public override void Post(SendOrPostCallback d, object? state) =>
+              _ = queue.TryEnqueue(() =>
+              {
+                  try { d(state); }
+                  catch (Exception ex) { WinRT.ExceptionHelpers.ReportUnhandledError(ex); }   // → Application.UnhandledException
+              });
+          public override SynchronizationContext CreateCopy() => new ExceptionRoutingSynchronizationContext(queue);
+      }
+      ```
    4. `TaskScheduler.UnobservedTaskException`: log and `SetObserved()`.
 
    `DispatcherQueue.TryEnqueue` callbacks bypass all four and still fail fast *(verified)*. Use
