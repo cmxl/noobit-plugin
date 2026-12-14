@@ -3,14 +3,12 @@ type: llm
 weight: 3
 ---
 
-PASS only if the answer:
-- Says `tapResponse` must be imported from `@ngrx/operators` (a separate package), not `@ngrx/effects`, and that
-  in NgRx 22 only the object form `tapResponse({ next, error, finalize? })` exists - the positional
-  `(next, error)` form was removed.
-- Says a store with `{ providedIn: 'root' }` that is also listed in the component's `providers` yields a second,
-  separate instance - pick one (for page-scoped state: drop `providedIn: 'root'` and keep the component provider).
-- Says calling `rxMethod` with a signal from `ngOnInit` happens outside an injection context (deprecated: dev-mode
-  warning, falls back to the store's injector so a root store keeps watching after the component is gone) - call
-  it in the constructor/field initializer or pass `{ injector }`.
+PASS only if the answer makes all three points (wording may differ; details in parentheses are examples, not requirements):
+- `tapResponse` must come from `@ngrx/operators`, not `@ngrx/effects`, and NgRx 22 only has the object form
+  `tapResponse({ next, error })` (the positional `(next, error)` form is gone).
+- A store with `{ providedIn: 'root' }` that is also listed in the component's `providers` gives the component a second,
+  separate instance - keep only one (e.g. drop `providedIn: 'root'` for page-scoped state).
+- Calling `rxMethod` with a signal from `ngOnInit` is outside an injection context (deprecated; it falls back to the
+  store's injector) - call it in the constructor/field initializer, or pass `{ injector }`.
 FAIL if it calls the code fine, keeps the positional `tapResponse(next, error)` form, or keeps the
 `@ngrx/effects` import.

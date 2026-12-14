@@ -76,6 +76,7 @@ SELECT 'only_in_new' AS side, * FROM (SELECT * FROM (<new query>) EXCEPT SELECT 
 | `AUTOINCREMENT` by default | Plain `INTEGER PRIMARY KEY` |
 | Relying on type affinity coercion | Declare and insert consistent types; `STRICT` tables |
 | `PRAGMA optimize` before every pooled `Close()` | Startup + periodic hosted service + after migrations |
+| `OpenAsync`/`ExecuteNonQueryAsync`/`ToListAsync` on Microsoft.Data.Sqlite | They run synchronously (SQLite has no async I/O, per the provider docs) — use the sync APIs on SQLite paths; concurrency comes from WAL, not async |
 | Multiple threads sharing one `SqliteConnection` object | Connections are not thread-safe; one per unit of work (pooling is built in) |
 | Rewrite shipped because "it looks equivalent" | Run the data-equivalence check above |
 
