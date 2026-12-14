@@ -1,9 +1,9 @@
 {
-  "description": "noobit quality automation: track and auto-format edited source files, block banned packages, remind about quality gates on stop, flag an outdated install at startup",
+  "description": "noobit quality automation: point Claude at the noobit skills at session start, track and auto-format edited source files, block banned packages, remind about quality gates on stop, flag an outdated install at startup",
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup",
+        "matcher": "startup|clear|compact",
         "hooks": [
           { "type": "command", "timeout": 10, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.ps1"] }
         ]

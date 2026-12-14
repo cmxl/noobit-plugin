@@ -75,6 +75,22 @@ the backend the app talks to (`noobit:aspnet-backend`).
       ends).
    3. `SynchronizationContext.SetSynchronizationContext(new ExceptionRoutingSynchronizationContext(
       DispatcherQueue.GetForCurrentThread()))` routes UI-thread continuation exceptions to (1).
+      It is our own class, not a framework type, so include it whenever you give a user code (they
+      don't have the plugin's template). Full version with the `Send` guard and measured behaviour:
+      [references/app-architecture.md](references/app-architecture.md).
+
+      ```csharp
+      internal sealed class ExceptionRoutingSynchronizationContext(DispatcherQueue queue) : SynchronizationContext
+      {
+          public override void Post(SendOrPostCallback d, object? state) =>
+              _ = queue.TryEnqueue(() =>
+              {
+                  try { d(state); }
+                  catch (Exception ex) { WinRT.ExceptionHelpers.ReportUnhandledError(ex); }   // → Application.UnhandledException
+              });
+          public override SynchronizationContext CreateCopy() => new ExceptionRoutingSynchronizationContext(queue);
+      }
+      ```
    4. `TaskScheduler.UnobservedTaskException`: log and `SetObserved()`.
 
    `DispatcherQueue.TryEnqueue` callbacks bypass all four and still fail fast *(verified)*. Use
@@ -200,6 +216,12 @@ the backend the app talks to (`noobit:aspnet-backend`).
 | ListView inside a `StackPanel`/`ScrollViewer` | No virtualization: slow, memory-heavy | Star-sized Grid row |
 | Async save in `Closing` without cancelling | Settings lost at exit | Cancel → await → `Close()` (rule 11) |
 | `PublishTrimmed=false` "because WinUI isn't trim-safe" | 260 MB instead of ~150 MB, slower start | Trim (template default) + rule 4 + smoke-test the publish output |
+
+## Review checklist
+
+What the `stack-reviewer` agent flags in a diff touching this area; the reasons are in the sections above:
+
+a `Microsoft.WindowsAppSDK` version below the latest 2.x patch (1.x is out of servicing), AnyCPU, unpinned `WindowsSdkPackageVersion`. In `App`, any of the four crash guards missing, especially the `ExceptionRoutingSynchronizationContext` (without it `async void`/async `[RelayCommand]` exceptions kill the process with 0xC000027B and no handler runs). `DispatcherQueue.TryEnqueue` callbacks that can throw (needs `TryEnqueueSafe`/try-catch). WinUI or `Windows.*` types in ViewModels. `[ObservableProperty]` on fields (MVVMTK0045). Changing data bound with `x:Bind` without `Mode=OneWay`/`TwoWay`, or `{Binding}`. Collections/arrays from the Core library bound to `ItemsSource` without a `GeneratedWinRTExposedExternalType` attribute, or exposed as interface types filled by collection expressions (trimmed/AOT crash). `AppWindow.Presenter is OverlappedPresenter` (always false under AOT). A `ContentDialog` shown without `XamlRoot`, theme copy and the dialog gate. `Windows.Storage.ApplicationData.Current` or `Windows.Storage.Pickers` without window init in code that can run unpackaged. Collection mutation inside `Task.Run`. `PreferredMinimumWidth` set from DIPs without the rasterization scale. Async work in `AppWindow.Closing` without cancel-then-close. Lists inside `StackPanel`/`ScrollViewer`. `requireAdministrator` manifests. Missing `AutomationId` on controls the smoke test drives.
 
 ## Official docs — verify, don't guess
 

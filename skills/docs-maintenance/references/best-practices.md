@@ -115,7 +115,7 @@ flowchart TB
 |---|---|---|
 | Tutorial that explains architecture mid-step | Mixes Diátaxis quadrants; learners lose the thread | Link to `architecture.md`/ADR; keep the tutorial linear |
 | Reference doc with embedded how-to workflows | Readers can't scan for facts | Move workflows to `deployment.md`; reference stays descriptive |
-| Editing an accepted ADR's Decision/Context | Destroys the decision log's audit value | New superseding ADR, update old Status only, link both ways |
+| Editing an accepted ADR's Decision/Context | Destroys the decision log's audit value | New superseding ADR whose Context links the old one; the old record changes only its Status line (`Superseded <date> by [new](new.md)`) - no `## Related` back-links or other edits (`adr` skill) |
 | ADR with only the happy consequences | Hides the cost the decision accepted | List costs, risks, and follow-up work (`noobit:adr`) |
 | C4/timeline/mindmap/beta Mermaid diagrams in durable docs | Official docs: syntax "can change in future releases" | `flowchart` + subgraphs for architecture views |
 | Node or message literally named `end` (lowercase) | Breaks flowchart/sequence parsing | `End`, `"end"`, or `[end]` |

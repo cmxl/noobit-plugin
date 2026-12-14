@@ -35,11 +35,12 @@ that first; nothing here overrides it. Reverse proxy, TLS, and Let's Encrypt: se
   source file then invalidates only the publish/build layers, not restore/`npm ci`.
 - Run the .NET publish and Angular build as **independent stages** — BuildKit builds them in
   parallel and rebuilds only the stage whose inputs changed. Node is only ever a *build* stage
-  (`node:24-slim` — 24 is Active LTS until 2026-10-20, then Maintenance LTS until 2028-04-30;
-  Node 26 becomes Active LTS on 2026-10-28 — check the nodejs.org release schedule and move to
-  `node:26-slim` once it is LTS); the runtime image never contains node. `-slim`
+  (`node:26-slim` — 26 "Lithium" is Active LTS since 2026-10-28, Maintenance LTS from 2027-10-20,
+  end of life 2029-04-30; Node 24 is in Maintenance until 2028-04-30. Move to the next even release
+  once it turns LTS — check the nodejs.org release schedule. Node 25+ ships without corepack: pnpm
+  needs `npm i -g corepack` first); the runtime image never contains node. `-slim`
   holds only what's needed to run node, which covers `npm ci` + the Angular build; switch to the
-  full `node:24` image (based on `buildpack-deps`, compiler toolchain included) only if a
+  full `node:26` image (based on `buildpack-deps`, compiler toolchain included) only if a
   dependency compiles native addons.
 - **Cross-architecture builds** (Dockerfile reference: automatic platform ARGs; dotnet-docker
   "build for a platform" doc): Docker builds for the host's native architecture by default, so an
@@ -87,7 +88,7 @@ that first; nothing here overrides it. Reverse proxy, TLS, and Let's Encrypt: se
     Renovate bumps `global.json` + all .NET `FROM` lines in one grouped PR, so patches still land weekly.
   - Postgres: major (`postgres:18`) — minor releases are bugfix/security-only and need no
     dump/restore; a major bump does (SKILL.md).
-  - Node: major (`node:24-slim`) — one LTS line, build stage only.
+  - Node: major (`node:26-slim`) — one LTS line, build stage only.
   - Redis: major (`redis:8`) is acceptable because the cache is reconstructible; pin major.minor
     (`redis:8.x`) if feature releases should land only on purpose.
   - Grafana: **exact** patch (`grafana/grafana:13.2.3`). Upgrades run one-way storage migrations,

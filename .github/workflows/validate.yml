@@ -30,6 +30,23 @@ jobs:
           npx -y @anthropic-ai/claude-code@2.1.288 plugin validate --strict .
           npx -y @anthropic-ai/claude-code@2.1.288 plugin validate --strict .claude-plugin/plugin.json
 
+      - name: Always-on token budget
+        # Skill/agent descriptions ride along in every turn of every session. `plugin details`
+        # is a static estimate (it also counts user-only skills), so it is a regression guard,
+        # not the exact listing size - /context in a session shows that. Raise the budget
+        # deliberately, in the same PR that adds the cost.
+        env:
+          ALWAYS_ON_BUDGET: 4600
+        run: |
+          out=$(npx -y @anthropic-ai/claude-code@2.1.288 --plugin-dir . plugin details noobit)
+          echo "$out" | sed -n '/Projected token cost/,$p'
+          tokens=$(echo "$out" | sed -n 's/.*Always-on:[^0-9]*\([0-9,]*\) tok.*/\1/p' | tr -d ,)
+          if [ -z "$tokens" ]; then echo "::error::could not read the always-on estimate"; exit 1; fi
+          if [ "$tokens" -gt "$ALWAYS_ON_BUDGET" ]; then
+            echo "::error::always-on cost ~$tokens tokens exceeds the budget of $ALWAYS_ON_BUDGET"; exit 1
+          fi
+          echo "always-on ~$tokens tokens (budget $ALWAYS_ON_BUDGET)"
+
   scripts:
     # Windows is the hooks' main platform (cmd.exe, junctions, case-insensitive paths);
     # Linux catches flock/case-sensitivity differences

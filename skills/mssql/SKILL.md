@@ -46,7 +46,7 @@ WHERE o.cnt IS NULL OR n.cnt IS NULL;   -- cnt is never NULL on a matched side; 
 
    The `EXISTS … INTERSECT` join has no equality the optimizer can hash or merge on (nested loops, ~O(N×M)) — put plain `=` on NOT NULL columns in the `ON` clause and keep `INTERSECT` for the nullable ones, or switch to step 4 for large sets. On 2022+ `o.c1 IS NOT DISTINCT FROM n.c1 AND …` is equivalent. List every column explicitly. `xml`, `text`/`ntext`/`image` can't be grouped or `INTERSECT`ed — compare `CONVERT(nvarchar(max), col)` instead. Strip `ORDER BY` from the old/new queries (a CTE rejects it without `TOP`/`OFFSET`).
    When the result contains a unique key (making duplicates impossible), two-way `EXCEPT` is sufficient: `(old EXCEPT new) UNION ALL (new EXCEPT old)` → 0 rows. `EXCEPT` treats NULLs as equal — that's what you want here.
-4. **Large sets**: per-row `HASHBYTES('SHA2_256', …)` joined on the key — build the input with `ISNULL` sentinels and explicit `CONVERT` styles, never `CONCAT_WS` (it drops NULLs *and* their separator, so `('a',NULL,'b')` and `('a','b',NULL)` collide); recipe in [references/best-practices.md](references/best-practices.md). `CHECKSUM_AGG(BINARY_CHECKSUM(*))` is a cheap first pass only: collision-prone, and two identical rows cancel each other out, so a matching checksum proves nothing — a mismatch is proof.
+4. **Large sets**: per-row `HASHBYTES('SHA2_256', …)` joined on the key — build the input with `COALESCE` sentinels and explicit `CONVERT` styles, never `CONCAT_WS` (it drops NULLs *and* their separator, so `('a',NULL,'b')` and `('a','b',NULL)` collide); recipe in [references/best-practices.md](references/best-practices.md). `CHECKSUM_AGG(BINARY_CHECKSUM(*))` is a cheap first pass only: collision-prone, and two identical rows cancel each other out, so a matching checksum proves nothing — a mismatch is proof.
 5. Comparisons are order-independent; `ORDER BY` differences only matter if the consumer depends on order — then compare with `ROW_NUMBER()` included.
 
 ## Joins — no cartesian explosions
@@ -88,6 +88,7 @@ Diagnose before "fixing" with hints. Ready-to-run queries are in [references/bes
 | Connection string without `Application Name=` | EF Core 10+ injects one when missing → EF and Dapper/ADO.NET on the "same" string use different pools, and a `TransactionScope` spanning both escalates to a distributed transaction. Always set an explicit `Application Name=` (see `data-access`) — it also labels sessions in `sys.dm_exec_sessions.program_name` |
 | Mass `DELETE`/`UPDATE` in one statement | Batch under 5,000 rows per statement (lock-escalation threshold), indexed predicate — see reference |
 | `SELECT *` in production queries | Explicit columns — enables covering indexes, stable contracts |
+| `ISNULL(col, fallback)` | Always `COALESCE` (house rule): `ISNULL` returns the first argument's type and silently truncates the fallback to a short column's length; `COALESCE` is ANSI, takes n arguments and uses data-type precedence |
 | Rewrite shipped because "it looks equivalent" | Run the data-equivalence check above |
 
 ## Official docs — verify, don't guess

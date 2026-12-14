@@ -221,10 +221,10 @@ SELECT CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM (<query>) q;
 -- 2. Per-row hash: sentinel per nullable column, explicit styles, delimiter between every column
 SELECT Id,
        HASHBYTES('SHA2_256', CONCAT(
-           COALESCE(Name, N'~NULL~'),                                N'|',   -- COALESCE: ISNULL would truncate the sentinel to a short column's length
-           ISNULL(CONVERT(nvarchar(30), CreatedAt, 126), N'~NULL~'), N'|',
-           ISNULL(CONVERT(nvarchar(30), Score, 3), N'~NULL~'),       N'|',
-           ISNULL(CONVERT(nvarchar(40), Amount), N'~NULL~'))) AS RowHash
+           COALESCE(Name, N'~NULL~'),                                N'|',   -- COALESCE, never ISNULL: ISNULL truncates the sentinel to a short column's length
+           COALESCE(CONVERT(nvarchar(30), CreatedAt, 126), N'~NULL~'), N'|',
+           COALESCE(CONVERT(nvarchar(30), Score, 3), N'~NULL~'),       N'|',
+           COALESCE(CONVERT(nvarchar(40), Amount), N'~NULL~'))) AS RowHash
 FROM (<query>) q;   -- run for old and new, FULL OUTER JOIN on Id, report rows where hashes differ or a side is missing
 ```
 

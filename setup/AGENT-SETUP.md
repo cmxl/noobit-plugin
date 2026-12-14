@@ -21,7 +21,7 @@ pwsh setup/setup-machine.ps1 -AdoOrg <your-azure-devops-org>   # -AdoOrg optiona
 
 | Plugin | Marketplace | What it provides |
 |---|---|---|
-| `noobit` | noobit | Own .NET/Angular/Docker/nginx stack skills, agents, commands |
+| `noobit` | noobit | Own .NET/Angular/Docker/nginx stack skills, workflows, agents |
 | `superpowers` | claude-plugins-official | Process skills: brainstorming, TDD, systematic debugging, plans |
 | `frontend-design` | claude-plugins-official | Visual design guidance |
 | `code-review` | claude-plugins-official | `/code-review` command |
