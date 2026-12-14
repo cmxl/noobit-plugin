@@ -1,4 +1,5 @@
 ---
+name: new-fullstack
 description: Scaffold a new full-stack solution — ASP.NET Core cookie-BFF + Angular + Docker + docs skeleton
 argument-hint: "<ProjectName> [postgres|mssql|sqlite] [--rabbitmq]"
 disable-model-invocation: true

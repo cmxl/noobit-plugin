@@ -1,6 +1,8 @@
 ---
+name: test-coverage
 description: Find untested changed behavior and write the missing tests (test-guardian agent)
 argument-hint: "[base-ref] (default: uncommitted changes + last commit)"
+disable-model-invocation: true
 ---
 
 Ensure changed behavior is covered by tests.

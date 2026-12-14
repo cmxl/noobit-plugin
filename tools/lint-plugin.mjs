@@ -1,5 +1,5 @@
 // Lints the plugin's markdown components: strict-YAML frontmatter, required fields,
-// description budget, name collisions, positional-argument misuse, and dangling
+// description budget, SKILL.md line cap, positional-argument misuse, and dangling
 // `noobit:<name>` / `/noobit:<name>` references. Exits 1 on any error.
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
@@ -8,6 +8,8 @@ import { parse } from 'yaml';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_SKILL_DESCRIPTION = 500;
+// official guidance: keep SKILL.md under 500 lines, move detail to references/
+const MAX_SKILL_LINES = 500;
 const errors = [];
 const err = (file, msg) => errors.push(`${relative(root, file).replaceAll('\\', '/')}: ${msg}`);
 
@@ -48,6 +50,8 @@ for (const d of readdirSync(join(root, 'skills'))) {
   if (!data.description) err(file, 'missing description');
   else if (String(data.description).length > MAX_SKILL_DESCRIPTION)
     err(file, `description is ${String(data.description).length} chars (max ${MAX_SKILL_DESCRIPTION})`);
+  const lines = readFileSync(file, 'utf8').split('\n').length;
+  if (lines > MAX_SKILL_LINES) err(file, `SKILL.md is ${lines} lines (max ${MAX_SKILL_LINES}) — move detail into references/`);
   skills.set(d, file);
 }
 
@@ -61,22 +65,23 @@ for (const file of listMd('agents')) {
   agents.set(base, { file, data });
 }
 
-const commands = new Map();
-for (const file of listMd('commands')) {
-  const { data, body, valid } = frontmatter(file);
-  const base = file.split(/[\\/]/).pop().replace(/\.md$/, '');
-  if (valid && !data.description) err(file, 'missing description');
-  // $0 is the FIRST positional argument, $1 the second (verified live) — single-argument
-  // commands must use $ARGUMENTS so a misplaced index can't silently drop the input
+// commands/ is the legacy format — workflows are skills (same /noobit:<name> invocation, plus
+// supporting files and listing control via disable-model-invocation)
+if (existsSync(join(root, 'commands')) && listMd('commands').length)
+  err(join(root, 'commands'), 'commands/ is the legacy format — put workflows in skills/<name>/SKILL.md');
+
+// workflow skills take arguments: $0 is the FIRST positional argument, $1 the second (verified
+// live) — they must use $ARGUMENTS so a misplaced index can't silently drop the input
+const workflows = new Map();
+for (const [name, file] of skills) {
+  const { data, body } = frontmatter(file);
+  if (!('argument-hint' in data) && !body.includes('$ARGUMENTS')) continue;
   if (/\$\d\b/.test(body)) err(file, 'uses positional $N — use "$ARGUMENTS" (positional args are 0-based)');
-  commands.set(base, file);
+  workflows.set(name, file);
 }
 
-for (const [name, file] of commands)
-  if (skills.has(name)) err(file, `command name collides with skill "${name}" — the command shadows the skill`);
-
 // --- frontmatter value shapes ---------------------------------------------------
-for (const file of [...commands.values(), ...skills.values()]) {
+for (const file of skills.values()) {
   const { data } = frontmatter(file);
   // an unquoted `argument-hint: [x] (y)` is invalid YAML, a bare `[x]` silently becomes an array
   if ('argument-hint' in data && typeof data['argument-hint'] !== 'string') err(file, 'argument-hint must be a quoted string');
@@ -96,8 +101,8 @@ for (const [, { file, data }] of agents) {
   if ('tools' in data && typeof data.tools !== 'string' && !Array.isArray(data.tools)) err(file, 'tools must be a comma list or array');
 }
 
-// --- commands dispatching **agent-name** agents -----------------------------------
-for (const [, file] of commands) {
+// --- workflows dispatching **agent-name** agents ----------------------------------
+for (const [, file] of workflows) {
   for (const m of readFileSync(file, 'utf8').matchAll(/\*\*([a-z][a-z0-9-]*)\*\* agent/g))
     if (!agents.has(m[1])) err(file, `dispatches unknown agent "${m[1]}"`);
 }
@@ -163,15 +168,15 @@ for (const [, { file, data }] of agents) {
 }
 
 // --- dangling references in every markdown file ---------------------------------
-const known = new Set([...skills.keys(), ...agents.keys(), ...commands.keys()]);
+const known = new Set([...skills.keys(), ...agents.keys()]);
 const scanned = walk(root).filter((f) => f.endsWith('.md') && !relative(root, f).startsWith('work'));
 for (const file of scanned) {
   const text = readFileSync(file, 'utf8');
   for (const m of text.matchAll(/(\/?)noobit:([a-z0-9][a-z0-9-]*)/g)) {
     const [, slash, name] = m;
-    if (slash && !commands.has(name) && !skills.has(name)) err(file, `"/noobit:${name}" is not a command or skill`);
-    if (slash && commands.has(`new-${name}`)) err(file, `"/noobit:${name}" loads the format skill — the command is "/noobit:new-${name}"`);
-    if (!slash && !known.has(name)) err(file, `"noobit:${name}" is not a skill, agent, or command`);
+    if (slash && !skills.has(name)) err(file, `"/noobit:${name}" is not a skill`);
+    if (slash && workflows.has(`new-${name}`)) err(file, `"/noobit:${name}" loads the format skill — the workflow is "/noobit:new-${name}"`);
+    if (!slash && !known.has(name)) err(file, `"noobit:${name}" is not a skill or agent`);
   }
 }
 
@@ -180,4 +185,4 @@ if (errors.length) {
   console.error(`\n${errors.length} error(s)`);
   process.exit(1);
 }
-console.log(`OK — ${skills.size} skills, ${agents.size} agents, ${commands.size} commands`);
+console.log(`OK — ${skills.size} skills (${workflows.size} workflows), ${agents.size} agents`);

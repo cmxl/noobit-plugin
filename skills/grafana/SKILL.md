@@ -177,6 +177,12 @@ folder is rejected.
 | 5xx ratio without `or vector(0)` | Stat shows "No data" exactly when the service is healthy | `(sum(rate(…5..…)) or vector(0)) / sum(rate(…))` |
 | Image renderer plugin (`GF_PLUGINS_PREINSTALL=grafana-image-renderer`) | Removed in 13 | Renderer service (self-hosting.md → renderer) |
 
+## Review checklist
+
+What the `stack-reviewer` agent flags in a diff touching this area; the reasons are in the sections above:
+
+`grafana/grafana:latest` or `grafana-oss` instead of an exact tag, admin password / `secret_key` / datasource passwords as plain env or YAML values instead of `__FILE` / `$__file{}`, port 3000 published (other than a `127.0.0.1` dev binding), Grafana attached to `edge` (the app's forwarded-headers network) or to `backend` without a SQL datasource, managed folders still granting the Editor role Edit, Grafana on a sub-path of the app's origin, provisioned datasources without fixed `uid`s, dashboard files that aren't resources (`apiVersion`/`kind`/`metadata.name`) or carry `__inputs`/`${DS_*}`/datasource names/`spec.id`, a bare `gcx resources push` (or `-Force`) in CI instead of `push-dashboards.ps1`, rates with hard-coded windows instead of `$__rate_interval`, percentiles averaged instead of `histogram_quantile(…, sum by (le) …)`.
+
 ## Official docs — verify, don't guess
 
 Append `.md` to any grafana.com docs URL for raw Markdown.

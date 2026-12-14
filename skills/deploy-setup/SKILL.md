@@ -1,4 +1,5 @@
 ---
+name: deploy-setup
 description: Generate/refresh Docker, nginx, and Let's Encrypt deployment assets for the current project
 argument-hint: "[domain] (e.g. app.example.com)"
 disable-model-invocation: true

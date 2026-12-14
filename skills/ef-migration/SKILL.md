@@ -1,4 +1,5 @@
 ---
+name: ef-migration
 description: Add an EF Core migration safely — generate, review the SQL for destructive operations, verify against a real database
 argument-hint: "<MigrationName>"
 ---

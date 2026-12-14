@@ -1,6 +1,8 @@
 ---
+name: stack-review
 description: Run the stack-reviewer agent on the current diff (or a given ref range)
 argument-hint: "[base-ref] (default: uncommitted changes)"
+disable-model-invocation: true
 ---
 
 Run an automated stack review.

@@ -1,4 +1,5 @@
 ---
+name: ship
 description: Run every quality gate on the current change and draft the commit — build, tests, coverage, stack review, docs sync
 argument-hint: "[base-ref] (default: uncommitted changes)"
 ---

@@ -1,6 +1,8 @@
 ---
+name: new-adr
 description: Record a technical/architecture decision as an ADR — Nygard + Alternatives, date-named (tech-lead agent)
 argument-hint: "[decision topic] (e.g. adopt FusionCache as the only cache)"
+disable-model-invocation: true
 ---
 
 Record a decision as an architecture decision record.

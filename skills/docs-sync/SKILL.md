@@ -1,6 +1,8 @@
 ---
+name: docs-sync
 description: Sync docs/ with the current code changes (docs-maintainer agent)
 argument-hint: "[base-ref] (default: uncommitted changes + last commit)"
+disable-model-invocation: true
 ---
 
 Bring `docs/` in sync with recent code changes.

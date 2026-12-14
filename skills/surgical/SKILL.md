@@ -1,4 +1,5 @@
 ---
+name: surgical
 description: Disciplined, gated bugfix/change workflow — research, reproduce, plan gate, minimal fix, full verification
 argument-hint: "<bug/change description> | <ticket reference>"
 ---

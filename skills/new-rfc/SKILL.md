@@ -1,6 +1,8 @@
 ---
+name: new-rfc
 description: Write a design document (RFC) for a feature/system/migration before coding (tech-lead agent)
 argument-hint: "[proposal topic] (e.g. converge the di-refactoring branch back into develop)"
+disable-model-invocation: true
 ---
 
 Write an RFC (design document) for a proposal that needs up-front design before code.
