@@ -31,7 +31,7 @@ COPY src/ src/
 RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
     dotnet publish src/App.Api/App.Api.csproj -c Release -a $TARGETARCH -p:RestoreLockedMode=true -o /app /p:UseAppHost=false
 
-FROM --platform=$BUILDPLATFORM node:24-slim AS ngbuild
+FROM --platform=$BUILDPLATFORM node:26-slim AS ngbuild
 WORKDIR /web
 COPY web/package*.json ./
 RUN --mount=type=cache,id=npm,target=/root/.npm npm ci
@@ -66,12 +66,12 @@ Build-performance rules baked into that file — these are the point, not decora
 - **Independent stages build in parallel.** BuildKit runs the .NET and Angular stages concurrently and rebuilds only the stage whose inputs changed. Node is a build stage only; the runtime image never contains node.
 - `COPY --parents src/*/*.csproj src/*/packages.lock.json ./` copies every project's manifests in one line and keeps the folder structure (`src/**/…` for nested layouts); explicit `COPY src/X/X.csproj src/X/packages.lock.json src/X/` lines work too but must list every referenced project; details in [references/best-practices.md](references/best-practices.md).
 
-**pnpm instead of npm** (Node 24 still bundles corepack — from Node 25 on it must be installed: `npm i -g corepack`):
+**pnpm instead of npm** (Node 25+ no longer bundles corepack, so install it first):
 
 ```dockerfile
-FROM --platform=$BUILDPLATFORM node:24-slim AS ngbuild
+FROM --platform=$BUILDPLATFORM node:26-slim AS ngbuild
 # activates the pnpm version pinned in package.json "packageManager"
-RUN corepack enable
+RUN npm i -g corepack && corepack enable
 WORKDIR /web
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml* ./
 # fetch needs only the lockfile → this layer survives every source edit
@@ -234,7 +234,7 @@ docker compose build app && docker compose up --no-deps -d app
 | `apt-get update` in its own `RUN` | Combine with install + `rm -rf /var/lib/apt/lists/*` in one layer (unless using the apt cache-mount variant — see references) |
 | No `.dockerignore`, or root-only patterns (`node_modules`) | `**/`-prefixed patterns (list above) — bare names match only at the context root |
 | Secrets as `ENV`/`ARG` in the Dockerfile | Persist in image history — runtime env or compose `secrets:` |
-| `latest` / floating .NET tags | .NET: exact tags matching `global.json` (`sdk:10.0.401`, `aspnet:10.0.12`); others their compatibility line (`postgres:18`, `node:24-slim`); digest-pin for supply-chain safety |
+| `latest` / floating .NET tags | .NET: exact tags matching `global.json` (`sdk:10.0.401`, `aspnet:10.0.12`); others their compatibility line (`postgres:18`, `node:26-slim`); digest-pin for supply-chain safety |
 | Running as root | `USER $APP_UID`; writable paths mounted explicitly |
 | Publishing db/redis/rabbit ports to host | `backend` (`internal: true`) network only; `ports:` solely on the reverse proxy |
 | One flat network with `internal: true` | Cuts nginx/app egress too — two networks: `edge` (nginx + app) and internal `backend` |
