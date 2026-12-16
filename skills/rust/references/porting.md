@@ -103,13 +103,15 @@ locale-independent.
 
 | Area | .NET behaviour | Rust equivalent |
 |---|---|---|
-| Integer overflow | Wraps silently (`unchecked` default): `int.MaxValue + 1` = `int.MinValue` | `wrapping_add`, or `checked_add` if the wrap was a latent bug; `checked` contexts → `checked_*` |
+| Integer overflow | Wraps silently (`unchecked` default): `int.MaxValue + 1` = `int.MinValue`, unless the csproj sets `CheckForOverflowUnderflow` | `wrapping_add`, or `checked_add` if the wrap was a latent bug; `checked` contexts → `checked_*` |
 | `Math.Round(2.5)` | 2 (banker's / ToEven default) | `round_ties_even()`; `MidpointRounding.AwayFromZero` → `round()` |
 | `(int)1e10`, `(int)NaN` | `int.MaxValue`, 0 (saturating on .NET 9+) | `as i32` matches; older .NET runtimes differed on x86 |
 | `-7 / 2`, `-7 % 2` | -3, -1 | same |
 | `1e21.ToString()` | `1E+21`; `1e-7` → `1E-07` | Rust prints full digits: write a formatter that matches if the text is part of the contract |
 | `0.1 + 0.2` | `0.30000000000000004` (shortest round-trip since .NET Core 3.0) | same |
 | `string.Length` | UTF-16 code units (`"😀".Length` = 2) | `s.encode_utf16().count()` if the contract counts UTF-16 units; `chars().count()` for scalars |
+| `Substring(0, n)` | Cuts at a UTF-16 unit and can leave half a surrogate pair in the output | Keep the text as UTF-16 (`&[u16]`) across the port when output must match byte for byte; UTF-8 can't represent a lone surrogate |
+| Number → text via `Append(int)`, `ToString()`, interpolation | **Current culture**: under ICU, sv-SE/fi-FI/nb-NO print `-5` as `−5` (U+2212), de-DE prints `-1.5` as `-1,5` *(verified)* | Find every culture-sensitive call; reproduce it in the host (format the number in C#) or fix it to invariant as an approved change |
 | `"ß".ToUpperInvariant()` | `ß` (simple case mapping, length-preserving) | `to_uppercase` gives `SS`: map per char with a simple-case table if parity matters |
 | `string.Compare(a, b)` | Culture-sensitive (`"a"` < `"B"`) | `str::cmp` is ordinal (`"B"` < `"a"`); `StringComparison.Ordinal` compares UTF-16 units, which differs from Rust above U+FFFF vs U+E000–U+FFFF |
 | `Dictionary<K,V>` enumeration | Insertion order in practice when nothing was removed (undocumented, relied on everywhere) | `IndexMap` |
@@ -117,8 +119,9 @@ locale-independent.
 | LINQ `OrderBy` | Stable | `sort_by_key` (stable) |
 | `double.Parse("1,5")` | Culture-dependent | `str::parse` is invariant: find where the old code used `CurrentCulture` |
 | `DateTime` | Ticks (100 ns), `Kind` local/UTC/unspecified | `jiff` (`Timestamp`, `Zoned`) with explicit time zones |
-| `decimal` | 128-bit decimal; `Math.Round(decimal)` is banker's (`2.5m` → 2, `1.005m` → 1.00) | `rust_decimal` with an explicit midpoint-nearest-even strategy (check the crate's defaults) |
-| `(decimal)someDouble` | Rounds to **15 significant digits** (`(decimal)(0.1 + 0.2)` = `0.3`, `(decimal)123456789.123456789` = `123456789.123457`) *(verified)* | Reproduce the 15-digit rounding before converting, or the totals differ |
+| `decimal` | 128-bit decimal; `Math.Round(decimal)` is banker's (`2.5m` → 2, `1.005m` → 1.00); negative zero prints as `0.00` *(verified)* | Fixed scale (money): integer minor units (`i64`/`i128` cents) with explicit half-to-even rounding, the simplest exact port. `rust_decimal` with a midpoint-nearest-even strategy otherwise; its `from_f64`, negative-zero and formatting parity with .NET are unverified here, so the differential test decides |
+| `decimal` overflow | Past 96 bits of mantissa, add/multiply **silently drop decimal places** instead of throwing (`79228162514264337593543950.335m + 0.001m` → `…950.34`) *(verified)* | Detect the range in Rust and fall back (section 8), or prove inputs can't get there |
+| `(decimal)someDouble` | Rounds to **15 significant digits** (`(decimal)(0.1 + 0.2)` = `0.3`, `(decimal)123456789.123456789` = `123456789.123457`) *(verified)*; NaN/±∞ throw | Simplest: do the cast on the C# side and pass the decimal across (`decimal.GetBits`, or integer minor units). Porting the algorithm (`VarDecFromR8` in dotnet/runtime `Decimal.DecCalc.cs`) needs a sweep test of ~10⁸ doubles against the real cast on every runtime version and CPU you deploy |
 | `decimal.ToString()` | Keeps the scale: `5.0m` → `5.0`, `5m` → `5`, `0m * 1.19m` → `0.00`, `10m * 1.19m` → `11.90` *(verified)* | Track scale like .NET does (`rust_decimal` keeps a scale too; compare outputs in the differential test) |
 | `GetHashCode` | Randomized per process for strings | Never persist hashes in either language |
 | Exceptions | Unwind through everything | `Result` + `?`; `catch` sites become `match`/`map_err` |
@@ -267,6 +270,11 @@ side calls Rust (interop.md).
 
 - Ship behind a feature flag/config switch with the old implementation still available; compare metrics
   and outputs in production (shadowing for services, sampled double-runs for batch jobs).
+- **Per-call fallback** for inputs the port deliberately doesn't reproduce (NaN, values past a proven
+  range, overflow paths, null handling that should throw the old exception): the Rust side returns an
+  `Unsupported` status and the host runs the old implementation for that call. Proving parity on a
+  bounded domain and delegating the rest is safer than reproducing every edge of the old semantics; the
+  differential test must cover both sides of each boundary. Count fallbacks in metrics.
 - Packaging: native libraries per platform/RID (interop.md), static musl builds or distroless images for
   services (project-setup.md).
 - Remove the old path only after a full business cycle (month-end jobs, peaks) without diffs.

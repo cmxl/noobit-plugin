@@ -39,7 +39,7 @@ Version facts that change what you write:
 - Current crates (crates.io, December 2026): tokio 1.54 · axum 0.8 · serde 1.0.230 · serde_json 1.0.157 ·
   thiserror 2.0 · anyhow 1.0 · rayon 1.12 · criterion 0.8 · gungraun 0.20 (the renamed iai-callgrind) ·
   mimalloc 0.1.52 · rustc-hash 2.1 · foldhash 0.2 · hashbrown 0.17 · smallvec 1.16 · compact_str 0.10 ·
-  bytes 1.12 · memchr 2.8 · jiff 1.1 · pyo3 0.30 / maturin 1.16 · napi 3.17 · csbindgen 1.9 · cbindgen 0.29 ·
+  bytes 1.12 · memchr 2.8 · indexmap 2.15 · proptest 1.12 · insta 1.49 · jiff 1.1 · pyo3 0.30 / maturin 1.16 · napi 3.17 · csbindgen 1.9 · cbindgen 0.29 ·
   cargo-nextest 0.9 · cargo-deny 0.22. Check crates.io before pinning; never guess a version.
 
 ## When to use
@@ -96,8 +96,9 @@ WASM front-end frameworks, game engines. .NET-side code around a Rust library st
 6. **Pick the hasher on purpose.** `std::collections::HashMap` uses SipHash-1-3 (HashDoS-resistant,
    slow): **2.4× slower** for `u64` keys and **2.3×** for short strings than `rustc_hash::FxHashMap` /
    `foldhash` *(measured: 398 → 163 ms; 924 → 401 ms)*. Use Fx/foldhash for keys an attacker can't
-   choose (internal ids, compiler-like workloads); keep std's SipHash for keys from requests (foldhash
-   itself disclaims HashDoS resistance against interactive attackers). Pre-size with `with_capacity_and_hasher` when the count is known (another 23 %
+   choose (internal ids, compiler-like workloads); keep std's SipHash for keys an outside party can influence: requests, and business data such as
+   order fields or uploaded files (foldhash itself disclaims HashDoS resistance against interactive
+   attackers). Pre-size with `with_capacity_and_hasher` when the count is known (another 23 %
    *(measured)*). Use `entry()` to avoid double lookups. Use `IndexMap` when iteration order is observable.
 7. **Allocate less, then allocate faster.** Reuse buffers (`clear()` keeps capacity), `write!` into one
    `String` instead of `format!` per item (2.8× *(measured)*), `with_capacity` when the size is known,

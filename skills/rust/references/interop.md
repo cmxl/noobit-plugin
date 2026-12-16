@@ -156,7 +156,19 @@ if (st == Status.BufferTooSmall)
 ```
 
 - `LibraryImport` (source-generated, trim/AOT-safe) over `DllImport`. `Span`/`ReadOnlySpan<byte>`
-  parameters are pinned for the call duration, no copy. `AllowUnsafeBlocks` is required in the csproj.
+  parameters are pinned for the call duration, no copy. `AllowUnsafeBlocks` is required in the csproj
+  (SYSLIB1062 otherwise).
+- **UTF-16 text:** `ReadOnlySpan<char>` parameters fail with SYSLIB1051 unless the assembly disables
+  runtime marshalling *(verified)*. Pass `MemoryMarshal.Cast<char, ushort>(span)` and take `*const u16`
+  on the Rust side (`String::from_utf16` or keep `&[u16]` when output must stay UTF-16, e.g. split
+  surrogates).
+- **Empty spans** arrive as a null pointer (`default`) or a non-null one (`Array.Empty<T>()`,
+  `new T[0]`) *(verified)*: exports must accept any pointer when the length is 0 and never dereference it.
+- **Lists of records with strings:** struct of arrays plus offsets. `ids: *const i32`, `nets: *const f64`
+  (n each), all strings concatenated in one `*const u16`/`*const u8` buffer with `offsets: *const u32`
+  (n + 1 entries, `text[offsets[i]..offsets[i+1]]`). One copy on the managed side into pooled arrays
+  (`ArrayPool<T>`), zero per-item allocations, one call. Fixed-size records without strings:
+  `#[repr(C)]` struct ↔ `[StructLayout(LayoutKind.Sequential)]` struct array.
 - Map Rust `usize` ↔ `nuint`, `u64` ↔ `ulong`, `i32` ↔ `int`, `bool` ↔ `[MarshalAs(UnmanagedType.U1)]
   bool` (or use `byte`), `#[repr(i32)]` enums ↔ C# enums.
 - Rust must never keep a pointer into a managed buffer after the call returns (the GC moves objects);
