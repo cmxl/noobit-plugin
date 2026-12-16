@@ -14,7 +14,7 @@ $ErrorActionPreference = 'SilentlyContinue'
 . (Join-Path $PSScriptRoot 'lib/common.ps1')
 
 $SkillNudge = "noobit plugin: its skills encode this team's house rules and known traps for .NET/ASP.NET Core, " +
-    'Angular/NgRx, SQL, Docker/nginx, CI, testing and docs - they override general knowledge. Before answering ' +
+    'Angular/NgRx, Rust, SQL, Docker/nginx, CI, testing and docs - they override general knowledge. Before answering ' +
     'or reviewing anything in those areas, load the matching noobit skill with the Skill tool, even for a quick ' +
     'or brief answer.'
 

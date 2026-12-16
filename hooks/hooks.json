@@ -53,6 +53,8 @@
           { "type": "command", "if": "Edit(*.js)", "timeout": 20, "statusMessage": "Formatting...", "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
           { "type": "command", "if": "Write(*.mjs)", "timeout": 20, "statusMessage": "Formatting...", "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
           { "type": "command", "if": "Edit(*.mjs)", "timeout": 20, "statusMessage": "Formatting...", "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
+          { "type": "command", "if": "Write(*.rs)", "timeout": 20, "statusMessage": "Formatting...", "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
+          { "type": "command", "if": "Edit(*.rs)", "timeout": 20, "statusMessage": "Formatting...", "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
           { "type": "command", "if": "Write(*.csproj)", "timeout": 20, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
           { "type": "command", "if": "Edit(*.csproj)", "timeout": 20, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
           { "type": "command", "if": "Write(*.props)", "timeout": 20, "command": "pwsh", "args": ["-NoProfile", "-NonInteractive", "-File", "${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.ps1"] },
