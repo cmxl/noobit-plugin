@@ -131,7 +131,10 @@ WASM front-end frameworks, game engines. .NET-side code around a Rust library st
     *(verified: a .NET 10 host died with SIGABRT, exit 134, no exception, no `finally`)*. Every exported
     function validates pointers/lengths/UTF-8, wraps its body in `catch_unwind`, and returns a status
     code. **`catch_unwind` does nothing under `panic = "abort"`** *(verified)*: a cdylib that relies on it
-    must keep `panic = "unwind"`.
+    must keep `panic = "unwind"`. Host bindings don't save you: **napi-rs aborts Node too** unless the
+    function has `#[napi(catch_unwind)]` *(verified)*; PyO3 turns it into `PanicException`, a
+    `BaseException` that `except Exception` misses. Primary fix: no panics on input; return
+    `napi::Result`/`PyResult` errors (`Status::InvalidArg`), catch-unwind only as the safety net.
 13. **Release profile for shipped binaries:** `lto = "fat"`, `codegen-units = 1`, `debug =
     "line-tables-only"` (profilable, symbolized backtraces, small), `panic = "abort"` only for
     binaries that never catch panics. Never `-C target-cpu=native` for binaries that run on other machines;
