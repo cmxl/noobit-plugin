@@ -175,6 +175,65 @@ Describe 'post-edit.ps1' {
         $sw.Elapsed.TotalSeconds | Should -BeLessThan 3
         [IO.File]::ReadAllText($file) | Should -Be "export const a=1`n"
     }
+
+    Context 'Rust' -Skip:(-not (Get-Command rustfmt -ErrorAction SilentlyContinue)) {
+        BeforeAll {
+            function Initialize-CargoPackage([string]$Root, [string]$Manifest) {
+                New-Item -ItemType Directory -Path (Join-Path $Root 'src') -Force | Out-Null
+                [IO.File]::WriteAllText((Join-Path $Root 'Cargo.toml'), $Manifest)
+            }
+        }
+
+        It 'formats a .rs file inside a Cargo package' {
+            $repo = Initialize-TestRepo
+            Initialize-CargoPackage $repo "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition = `"2024`"`n"
+            $file = Join-Path $repo 'src/main.rs'
+            [IO.File]::WriteAllText($file, "fn main(){let x=1;println!(`"{x}`");}`n")
+            Invoke-Hook 'post-edit.ps1' (Get-EditPayload 's1' $file $repo) | Out-Null
+            [IO.File]::ReadAllText($file) | Should -Be "fn main() {`n    let x = 1;`n    println!(`"{x}`");`n}`n"
+        }
+
+        It 'formats only the edited file, not the modules it declares' {
+            $repo = Initialize-TestRepo
+            Initialize-CargoPackage $repo "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition = `"2024`"`n"
+            $child = Join-Path $repo 'src/other.rs'
+            [IO.File]::WriteAllText($child, "pub fn f(){}`n")
+            $file = Join-Path $repo 'src/lib.rs'
+            [IO.File]::WriteAllText($file, "mod other;`npub fn g(){other::f()}`n")
+            Invoke-Hook 'post-edit.ps1' (Get-EditPayload 's1' $file $repo) | Out-Null
+            [IO.File]::ReadAllText($file) | Should -Be "mod other;`npub fn g() {`n    other::f()`n}`n"
+            [IO.File]::ReadAllText($child) | Should -Be "pub fn f(){}`n"
+        }
+
+        It 'uses the edition a member inherits from [workspace.package]' {
+            # let chains only parse in edition 2024: with rustfmt's 2015 default the file would stay unformatted
+            $repo = Initialize-TestRepo
+            [IO.File]::WriteAllText((Join-Path $repo 'Cargo.toml'), "[workspace]`nmembers = [`"crates/*`"]`nresolver = `"3`"`n`n[workspace.package]`nauthors = [`"x`"]`nedition = `"2024`"`n")
+            $member = Join-Path $repo 'crates/a'
+            Initialize-CargoPackage $member "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition.workspace = true`n"
+            $file = Join-Path $member 'src/lib.rs'
+            [IO.File]::WriteAllText($file, "pub fn f(a:Option<&str>)->bool{if let Some(s)=a && let Ok(n)=s.parse::<u32>() {return n>0;}false}`n")
+            Invoke-Hook 'post-edit.ps1' (Get-EditPayload 's1' $file $repo) | Out-Null
+            [IO.File]::ReadAllText($file) | Should -Match '(?m)^pub fn f\(a: Option<&str>\) -> bool \{$'
+        }
+
+        It 'leaves a .rs file alone outside a Cargo package' {
+            $repo = Initialize-TestRepo
+            $file = Join-Path $repo 'snippet.rs'
+            [IO.File]::WriteAllText($file, "fn main(){}`n")
+            Invoke-Hook 'post-edit.ps1' (Get-EditPayload 's1' $file $repo) | Out-Null
+            [IO.File]::ReadAllText($file) | Should -Be "fn main(){}`n"
+        }
+
+        It 'leaves code that does not parse untouched' {
+            $repo = Initialize-TestRepo
+            Initialize-CargoPackage $repo "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition = `"2024`"`n"
+            $file = Join-Path $repo 'src/main.rs'
+            [IO.File]::WriteAllText($file, "fn main(){let x=;`n")
+            Invoke-Hook 'post-edit.ps1' (Get-EditPayload 's1' $file $repo) | Out-Null
+            [IO.File]::ReadAllText($file) | Should -Be "fn main(){let x=;`n"
+        }
+    }
 }
 
 Describe 'stop-quality-gate.ps1' {
@@ -303,7 +362,19 @@ Describe 'stop-quality-gate.ps1' {
         (Invoke-Hook 'stop-quality-gate.ps1' (Get-StopPayload 's1' $repo)).Output | Should -BeNullOrEmpty
     }
 
-    It 'stays quiet in repos without a .NET or Angular project' {
+    It 'blocks for touched Rust files in a Cargo project' {
+        $repo = Initialize-TestRepo
+        [IO.File]::WriteAllText((Join-Path $repo 'Cargo.toml'), "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition = `"2024`"`n")
+        & git -C $repo add -A
+        & git -C $repo commit -qm cargo
+        New-Item -ItemType Directory -Path (Join-Path $repo 'src') | Out-Null
+        $file = Join-Path $repo 'src/main.rs'
+        Set-Content $file 'fn main() {}'
+        Invoke-Hook 'post-edit.ps1' (Get-EditPayload 's1' $file $repo) | Out-Null
+        (Invoke-Hook 'stop-quality-gate.ps1' (Get-StopPayload 's1' $repo)).Output | Should -Match 'src/main\.rs'
+    }
+
+    It 'stays quiet in repos without a .NET, Angular or Rust project' {
         $repo = Initialize-TestRepo
         $file = Join-Path $repo 'a.ts'
         Set-Content $file 'export {}'

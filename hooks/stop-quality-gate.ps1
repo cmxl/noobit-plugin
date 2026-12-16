@@ -4,7 +4,7 @@
 # - The change-set is identified by file content, so `git add` or a new turn with the same
 #   content stays quiet, while further edits re-arm it.
 # - Never loops: skips while stop_hook_active (and records the post-remediation state).
-# - Only in .NET / Angular repos - the gates name stack-specific agents.
+# - Only in .NET / Angular / Rust repos - the gates name stack-specific agents.
 $ErrorActionPreference = 'SilentlyContinue'
 . (Join-Path $PSScriptRoot 'lib/common.ps1')
 
@@ -26,7 +26,7 @@ try {
     $root = Get-RepoRoot (Get-Location).ProviderPath   # ProviderPath: UNC/WSL paths without the provider prefix
     if (-not $root) { exit 0 }
 
-    $stack = @(& git -C $root ls-files --cached --others --exclude-standard -- '*.sln' '*.slnx' '*.csproj' 'angular.json' '**/angular.json' 2>$null)
+    $stack = @(& git -C $root ls-files --cached --others --exclude-standard -- '*.sln' '*.slnx' '*.csproj' 'angular.json' '**/angular.json' 'Cargo.toml' '**/Cargo.toml' 2>$null)
     if ($stack.Count -eq 0) { exit 0 }
 
     $sep = [IO.Path]::DirectorySeparatorChar
