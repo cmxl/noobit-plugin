@@ -178,7 +178,7 @@ Describe 'post-edit.ps1' {
 
     Context 'Rust' -Skip:(-not (Get-Command rustfmt -ErrorAction SilentlyContinue)) {
         BeforeAll {
-            function New-CargoPackage([string]$Root, [string]$Manifest) {
+            function Initialize-CargoPackage([string]$Root, [string]$Manifest) {
                 New-Item -ItemType Directory -Path (Join-Path $Root 'src') -Force | Out-Null
                 [IO.File]::WriteAllText((Join-Path $Root 'Cargo.toml'), $Manifest)
             }
@@ -186,7 +186,7 @@ Describe 'post-edit.ps1' {
 
         It 'formats a .rs file inside a Cargo package' {
             $repo = Initialize-TestRepo
-            New-CargoPackage $repo "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition = `"2024`"`n"
+            Initialize-CargoPackage $repo "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition = `"2024`"`n"
             $file = Join-Path $repo 'src/main.rs'
             [IO.File]::WriteAllText($file, "fn main(){let x=1;println!(`"{x}`");}`n")
             Invoke-Hook 'post-edit.ps1' (Get-EditPayload 's1' $file $repo) | Out-Null
@@ -195,7 +195,7 @@ Describe 'post-edit.ps1' {
 
         It 'formats only the edited file, not the modules it declares' {
             $repo = Initialize-TestRepo
-            New-CargoPackage $repo "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition = `"2024`"`n"
+            Initialize-CargoPackage $repo "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition = `"2024`"`n"
             $child = Join-Path $repo 'src/other.rs'
             [IO.File]::WriteAllText($child, "pub fn f(){}`n")
             $file = Join-Path $repo 'src/lib.rs'
@@ -210,7 +210,7 @@ Describe 'post-edit.ps1' {
             $repo = Initialize-TestRepo
             [IO.File]::WriteAllText((Join-Path $repo 'Cargo.toml'), "[workspace]`nmembers = [`"crates/*`"]`nresolver = `"3`"`n`n[workspace.package]`nauthors = [`"x`"]`nedition = `"2024`"`n")
             $member = Join-Path $repo 'crates/a'
-            New-CargoPackage $member "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition.workspace = true`n"
+            Initialize-CargoPackage $member "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition.workspace = true`n"
             $file = Join-Path $member 'src/lib.rs'
             [IO.File]::WriteAllText($file, "pub fn f(a:Option<&str>)->bool{if let Some(s)=a && let Ok(n)=s.parse::<u32>() {return n>0;}false}`n")
             Invoke-Hook 'post-edit.ps1' (Get-EditPayload 's1' $file $repo) | Out-Null
@@ -227,7 +227,7 @@ Describe 'post-edit.ps1' {
 
         It 'leaves code that does not parse untouched' {
             $repo = Initialize-TestRepo
-            New-CargoPackage $repo "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition = `"2024`"`n"
+            Initialize-CargoPackage $repo "[package]`nname = `"a`"`nversion = `"0.1.0`"`nedition = `"2024`"`n"
             $file = Join-Path $repo 'src/main.rs'
             [IO.File]::WriteAllText($file, "fn main(){let x=;`n")
             Invoke-Hook 'post-edit.ps1' (Get-EditPayload 's1' $file $repo) | Out-Null
